@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RunTracker Pro</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --accent-color: #39ff14; /* Electric Neon Green */
+            --text-main: #ffffff;
+            --text-muted: #aaaaaa;
+            --border-color: #2a2a2a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding-bottom: 80px; /* Space for mobile nav */
+        }
+
+        header {
+            background-color: var(--card-bg);
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        header h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        header h1 span {
+            color: var(--accent-color);
+        }
+
+        .container {
+            padding: 20px;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        /* Dashboard Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background-color: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        .stat-card .value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--accent-color);
+            margin-top: 5px;
+        }
+
+        .stat-card .label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        /* Forms & Inputs */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        input {
+            width: 100%;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--accent-color);
+        }
+
+        .btn {
+            width: 100%;
+            background-color: var(--accent-color);
+            color: #000;
+            border: none;
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .btn:active {
+            opacity: 0.8;
+        }
+
+        /* History List */
+        .run-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .run-item {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 15px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .run-details .date {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .run-details .metrics {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .run-pace {
+            text-align: right;
+        }
+
+        .run-pace .pace-val {
+            color: var(--accent-color);
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .run-pace .pace-lbl {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #ff3333;
+            margin-left: 15px;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        /* Bottom Tab Navigation */
+        .nav-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background-color: var(--card-bg);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 0 cubic-bezier(0.1, 0.76, 0.55, 0.94);
+            z-index: 1000;
+        }
+
+        .nav-item {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            flex: 1;
+        }
+
+        .nav-item.active {
+            color: var(--accent-color);
+        }
+
+        .nav-icon {
+            font-size: 1.3rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: var(--text-muted);
+            margin-top: 40px;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>RUNTRACKER<span>PRO</span></h1>
+    </header>
+
+    <div class="container">
+        <!-- PAGE 1: DASHBOARD -->
+        <div id="page-dashboard" class="page active">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="label">Total Distance</div>
+                    <div id="stat-total-distance" class="value">0.00</div>
+                    <div class="label" style="font-size:0.7rem;">Miles</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Total Runs</div>
+                    <div id="stat-total-runs" class="value">0</div>
+                    <div class="label" style="font-size:0.7rem;">Sessions</div>
+                </div>
+                <div class="stat-card" style="grid-column: span 2;">
+                    <div class="label">Avg Network Pace</div>
+                    <div id="stat-avg-pace" class="value">0:00</div>
+                    <div class="label" style="font-size:0.7rem;">Per Mile</div>
+                </div>
+            </div>
+            
+            <button class="btn" onclick="navigateTo('log')">+ LOG A NEW RUN</button>
+        </div>
+
+        <!-- PAGE 2: LOG RUN -->
+        <div id="page-log" class="page">
+            <h2 style="margin-bottom: 20px; font-size: 1.3rem;">Log Activity</h2>
+            <form id="run-form" onsubmit="saveRun(event)">
+                <div class="form-group">
+                    <label for="run-date">Date</label>
+                    <input type="date" id="run-date" required>
+                </div>
+                <div class="form-group">
+                    <label for="run-distance">Distance (Miles)</label>
+                    <input type="number" id="run-distance" step="0.01" min="0.01" placeholder="e.g. 3.1" required inputmode="decimal">
+                </div>
+                <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div>
+                        <label for="run-min">Minutes</label>
+                        <input type="number" id="run-min" min="0" max="180" placeholder="Min" required inputmode="numeric">
+                    </div>
+                    <div>
+                        <label for="run-sec">Seconds</label>
+                        <input type="number" id="run-sec" min="0" max="59" placeholder="Sec" required inputmode="numeric">
+                    </div>
+                </div>
+                <button type="submit" class="btn" style="margin-top: 10px;">SAVE RUN</button>
+            </form>
+        </div>
+
+        <!-- PAGE 3: HISTORY -->
+        <div id="page-history" class="page">
+            <h2 style="margin-bottom: 20px; font-size: 1.3rem;">Activity History</h2>
+            <div id="history-container" class="run-list">
+                <!-- Dynamically generated entries -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Bottom Tab Navigation Bar -->
+    <nav class="nav-bar">
+        <button class="nav-item active" id="nav-dashboard" onclick="navigateTo('dashboard')">
+            <span class="nav-icon">📊</span>
+            <span>Dashboard</span>
+        </button>
+        <button class="nav-item" id="nav-log" onclick="navigateTo('log')">
+            <span class="nav-icon">⚡</span>
+            <span>Log Run</span>
+        </button>
+        <button class="nav-item" id="nav-history" onclick="navigateTo('history')">
+            <span class="nav-icon">🏃‍♂️</span>
+            <span>History</span>
+        </button>
+    </nav>
+
+    <script>
+        // Load data on startup
+        let runs = JSON.parse(localStorage.getItem('runs')) || [];
+
+        // Set default date to today in the input form
+        document.getElementById('run-date').valueAsDate = new Date();
+
+        // SPA Navigation logic
+        function navigateTo(pageId) {
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+            
+            document.getElementById(`page-${pageId}`).classList.add('active');
+            document.getElementById(`nav-${pageId}`).classList.add('active');
+
+            if (pageId === 'dashboard') updateDashboard();
+            if (pageId === 'history') updateHistory();
+        }
+
+        // Helper: Calculate Pace (MM:SS per mile)
+        function calculatePace(distance, minutes, seconds) {
+            const totalSeconds = (parseInt(minutes) * 60) + parseInt(seconds);
+            const secondsPerMile = totalSeconds / parseFloat(distance);
+            
+            const paceMin = Math.floor(secondsPerMile / 60);
+            let paceSec = Math.round(secondsPerMile % 60);
+            if (paceSec < 10) paceSec = '0' + paceSec;
+            
+            return isNaN(paceMin) ? "0:00" : `${paceMin}:${paceSec}`;
+        }
+
+        // Save entry to LocalStorage
+        function saveRun(e) {
+            e.preventDefault();
+
+            const date = document.getElementById('run-date').value;
+            const distance = parseFloat(document.getElementById('run-distance').value).toFixed(2);
+            const mins = document.getElementById('run-min').value;
+            const secs = document.getElementById('run-sec').value;
+            const pace = calculatePace(distance, mins, secs);
+
+            const newRun = {
+                id: Date.now(),
+                date,
+                distance,
+                duration: `${mins}:${parseInt(secs) < 10 ? '0' + parseInt(secs) : secs}`,
+                totalSeconds: (parseInt(mins) * 60) + parseInt(secs),
+                pace
+            };
+
+            runs.unshift(newRun); // Put newer runs at top
+            localStorage.setItem('runs', JSON.stringify(runs));
+
+            // Reset form details (except date)
+            document.getElementById('run-distance').value = '';
+            document.getElementById('run-min').value = '';
+            document.getElementById('run-sec').value = '';
+            
+            navigateTo('dashboard');
+        }
+
+        // Delete entry from list
+        function deleteRun(id) {
+            if(confirm("Delete this session record?")) {
+                runs = runs.filter(run => run.id !== id);
+                localStorage.setItem('runs', JSON.stringify(runs));
+                updateHistory();
+            }
+        }
+
+        // Render Dashboard Stats
+        function updateDashboard() {
+            const totalRuns = runs.length;
+            let totalDistance = 0;
+            let totalSeconds = 0;
+
+            runs.forEach(run => {
+                totalDistance += parseFloat(run.distance);
+                totalSeconds += run.totalSeconds;
+            });
+
+            document.getElementById('stat-total-runs').innerText = totalRuns;
+            document.getElementById('stat-total-distance').innerText = totalDistance.toFixed(2);
+
+            if (totalRuns > 0 && totalDistance > 0) {
+                const globalAvgSecondsPerMile = totalSeconds / totalDistance;
+                const avgMin = Math.floor(globalAvgSecondsPerMile / 60);
+                let avgSec = Math.round(globalAvgSecondsPerMile % 60);
+                if (avgSec < 10) avgSec = '0' + avgSec;
+                document.getElementById('stat-avg-pace').innerText = `${avgMin}:${avgSec}`;
+            } else {
+                document.getElementById('stat-avg-pace').innerText = "0:00";
+            }
+        }
+
+        // Render History List
+        function updateHistory() {
+            const container = document.getElementById('history-container');
+            container.innerHTML = '';
+
+            if (runs.length === 0) {
+                container.innerHTML = `<div class="empty-state">No recorded activities yet. Get moving!</div>`;
+                return;
+            }
+
+            runs.forEach(run => {
+                // Format date string nicely
+                const d = new Date(run.date + 'T00:00:00');
+                const dateString = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+                const runItem = document.createElement('div');
+                runItem.className = 'run-item';
+                runItem.innerHTML = `
+                    <div class="run-details">
+                        <div class="date">${dateString}</div>
+                        <div class="metrics">${run.distance} mi • ${run.duration}</div>
+                    </div>
+                    <div style="display:flex; align-items:center;">
+                        <div class="run-pace">
+                            <div class="pace-val">${run.pace}</div>
+                            <div class="pace-lbl">min/mi</div>
+                        </div>
+                        <button class="delete-btn" onclick="deleteRun(${run.id})">🗑️</button>
+                    </div>
+                `;
+                container.appendChild(runItem);
+            });
+        }
+
+        // Initialize dashboard state values on load
+        updateDashboard();
+    </script>
+</body>
+</html>
